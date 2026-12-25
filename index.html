@@ -37,9 +37,13 @@ button{font:inherit;color:inherit}
 .brand{font-family:"IBM Plex Serif",serif;font-style:italic;font-weight:600;font-size:21px}
 .stats{font-size:13px;color:var(--ink2);display:flex;gap:12px}
 .stats b{color:var(--ink);font-size:15px}
-.modes{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
-.mode{border:2px solid var(--ink);background:var(--sheet);padding:4px 10px;font-size:13px;cursor:pointer;font-weight:500}
+.modes{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.mode{border:2px solid var(--ink);background:var(--sheet);padding:4px 9px;font-size:12.5px;cursor:pointer;font-weight:500}
 .mode[aria-pressed="true"]{background:var(--ink);color:var(--sheet)}
+.picker-wrap{margin-bottom:10px}
+.picker-wrap select{width:100%;border:2px solid var(--ink);background:var(--sheet);color:var(--ink);font:inherit;font-size:13px;font-weight:500;padding:6px 8px;cursor:pointer}
+.picker-wrap select:focus-visible{outline:3px solid var(--mustard);outline-offset:1px}
+.dse-tag{display:inline-block;background:var(--mustard);color:var(--ink);padding:1px 6px;font-size:11px;font-weight:700;letter-spacing:.04em;margin-right:6px;vertical-align:middle}
 .prog{display:flex;gap:4px;margin-bottom:10px}.prog i{flex:1;height:7px;border:1.5px solid var(--ink);background:var(--sheet)}.prog i.ok{background:var(--green);border-color:var(--green)}.prog i.meh{background:var(--mustard)}.prog i.cur{background:var(--ink)}
 .card{background:var(--sheet);border:2px solid var(--ink);padding:12px;margin-bottom:10px}
 .eyebrow{display:flex;justify-content:space-between;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);margin-bottom:6px;font-weight:600}
@@ -138,7 +142,7 @@ const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 const fmt=x=>(+x.toFixed(1)).toString();
-const POOL='KMNRSTUWXYZLJO';
+const POOL='KLMNOPQRSTUVWXYZJ';
 const BEST_KEY='pat-best-v1';
 const loadBest=()=>{try{return JSON.parse(localStorage.getItem(BEST_KEY))||{};}catch(e){return {};}};
 const saveBest=b=>{try{localStorage.setItem(BEST_KEY,JSON.stringify(b));}catch(e){}};
@@ -148,10 +152,133 @@ function cuboid(w,d,h){return {pts:{A:[0,0,0],B:[w,0,0],C:[w,d,0],D:[0,d,0],E:[0
 function prism(A,B,C,h){const up=p=>[p[0],p[1],p[2]+h];return {pts:{A,B,C,D:up(A),E:up(B),F:up(C)},faces:['ABC','DEF','ABED','BCFE','CADF'],edges:['AB','BC','CA','DE','EF','FD','AD','BE','CF']};}
 function pyramid(w,d,Vp){return {pts:{A:[0,0,0],B:[w,0,0],C:[w,d,0],D:[0,d,0],V:Vp},faces:['ABCD','VAB','VBC','VCD','VDA'],edges:['AB','BC','CD','DA','VA','VB','VC','VD']};}
 function tetra(B,C,D,A){return {pts:{A,B,C,D},faces:['BCD','ABC','ACD','ABD'],edges:['BC','CD','DB','AB','AC','AD']};}
+function cube(a){return cuboid(a,a,a);}
+function regTetra(a){const r=a/Math.sqrt(3),h=a*Math.sqrt(2/3);return tetra([r,0,0],[-r/2,a/2,0],[-r/2,-a/2,0],[0,0,h]);}
+function regTriPyramid(a,h){const r=a/Math.sqrt(3);return {pts:{A:[r,0,0],B:[-r/2,a/2,0],C:[-r/2,-a/2,0],V:[0,0,h],O:[0,0,0]},faces:['ABC','VAB','VBC','VCA'],edges:['AB','BC','CA','VA','VB','VC']};}
+function tent(w,d,h){return {pts:{A:[0,0,0],B:[w,0,0],C:[w/2,0,h],D:[w/2,d,h],E:[0,d,0],F:[w,d,0]},faces:['ABFE','ABC','EFD','ACED','BCDF'],edges:['AB','BF','FE','EA','CD','AC','BC','ED','FD']};}
+function pentPyramid(r,h){const pts={V:[0,0,h],O:[0,0,0]},base=['A','B','C','D','E'];base.forEach((k,i)=>{const th=-Math.PI/2+i*2*Math.PI/5;pts[k]=[r*Math.cos(th),r*Math.sin(th),0];});return {pts,faces:['ABCDE','VAB','VBC','VCD','VDE','VEA'],edges:['AB','BC','CD','DE','EA','VA','VB','VC','VD','VE']};}
 
 /* ---------- question bank ---------- */
 const BANK=[
-{lvl:1,make(){
+{id:'dse-reg-tetra-base',dse:true,tag:'DSE · Regular Tetrahedron',title:'Regular Tetrahedron (Face vs Base)',lvl:1,make(){
+  const a=ri(6,8);
+  return {solid:regTetra(a),
+   text:'ABCD is a regular tetrahedron resting on its equilateral base BCD. All six edges have equal length.',p1:'ABC',p2:'BCD',
+   hints:['Planes ABC and BCD share the edge BC.','The apex A is directly above the centroid of BCD, which is not labelled yet. Use “Foot on a plane”: tap A, then B, C, D.','Now drop a perpendicular from that foot to BC, and join A to the second foot.'],
+   note:'In a regular tetrahedron, the foot of A lands on the centroid of BCD. By symmetry, the angle between a face and the base is arccos(1/3) ≈ 70.5°.',
+   sol:{cons:[['footp','A','B','C','D'],['foot','$0','B','C']],line:['B','C'],angle:['A','$1','$0']}};
+}},
+{id:'dse-reg-tetra-adj',dse:true,tag:'DSE · Regular Tetrahedron',title:'Regular Tetrahedron (Adjacent Faces)',lvl:2,make(){
+  const a=ri(6,8);
+  return {solid:regTetra(a),
+   text:'ABCD is a regular tetrahedron (all edges equal). Find the dihedral angle between two adjacent faces.',p1:'ABC',p2:'ABD',
+   hints:['The common line of faces ABC and ABD is the edge AB.','Drop a perpendicular from C onto AB using “Foot on a line”: tap C, then A and B.','Because ABC and ABD are congruent equilateral triangles, the perpendicular from D meets AB at the exact same midpoint.'],
+   note:'Both altitudes from C and D meet at the midpoint M of AB, giving ∠CMD = arccos(1/3) ≈ 70.5°.',
+   sol:{cons:[['foot','C','A','B']],line:['A','B'],angle:['C','$0','D']}};
+}},
+{id:'dse-sq-pyr-base',dse:true,tag:'DSE · Square Pyramid',title:'Right Square Pyramid (Face vs Base)',lvl:1,make(){
+  const a=ri(6,8),h=ri(5,8);
+  const s=pyramid(a,a,[a/2,a/2,h]);s.pts.O=[a/2,a/2,0];
+  return {solid:s,aux:['O'],guides:[['V','O']],
+   text:'VABCD is a right pyramid with square base ABCD and centre O. VO is vertical.',p1:'VAB',p2:'ABCD',
+   hints:['Planes VAB and ABCD share the base edge AB.','VO is perpendicular to the base. Drop a perpendicular from O to AB.','Join V to that midpoint foot; it is also perpendicular to AB.'],
+   note:'VO ⊥ base and O to the midpoint of AB is ⊥ AB, so the slant height from V to that midpoint is ⊥ AB too.',
+   sol:{cons:[['foot','O','A','B']],line:['A','B'],angle:['V','$0','O']}};
+}},
+{id:'dse-sq-pyr-adj',dse:true,tag:'DSE · Square Pyramid Killer',title:'Right Square Pyramid (Adjacent Faces)',lvl:3,make(){
+  const a=ri(6,8),h=ri(5,8);
+  return {solid:pyramid(a,a,[a/2,a/2,h]),allowObtuse:true,
+   text:'VABCD is a right pyramid with a square base. Classic HKDSE Section B question: find the interior angle between two adjacent lateral faces.',p1:'VAB',p2:'VBC',
+   hints:['Adjacent lateral faces VAB and VBC meet along the slant edge VB.','Drop a perpendicular from A to VB using “Foot on a line”: tap A, then V and B.','By symmetry (△VAB ≅ △VCB), the perpendicular from C hits VB at the exact same point. This HKDSE interior angle is obtuse!'],
+   note:'Because △VAB ≅ △VCB, the perpendiculars from A and C meet VB at the same point K. In a right square pyramid, the interior dihedral angle ∠AKC is always obtuse (> 90°).',
+   sol:{cons:[['foot','A','V','B']],line:['V','B'],angle:['A','$0','C']}};
+}},
+{id:'dse-tri-pyr-base',dse:true,tag:'DSE · Triangular Pyramid',title:'Equilateral Tri. Pyramid (Face vs Base)',lvl:1,make(){
+  const a=ri(6,8),h=ri(5,8);
+  return {solid:regTriPyramid(a,h),aux:['O'],guides:[['V','O']],
+   text:'VABC is a right pyramid with equilateral triangular base ABC and centroid O. VO is vertical.',p1:'VBC',p2:'ABC',
+   hints:['The common line is BC.','Drop a perpendicular from O to BC with “Foot on a line”.','Join V to the foot on BC to form the angle with VO.'],
+   note:'By symmetry, the foot from O hits the midpoint of BC, and VO ⊥ base gives the classic right-triangle cross section.',
+   sol:{cons:[['foot','O','B','C']],line:['B','C'],angle:['V','$0','O']}};
+}},
+{id:'dse-tri-pyr-adj',dse:true,tag:'DSE · Triangular Pyramid',title:'Equilateral Tri. Pyramid (Adjacent Faces)',lvl:3,make(){
+  const a=ri(6,7),h=ri(8,10);
+  return {solid:regTriPyramid(a,h),aux:['O'],guides:[['V','O']],
+   text:'VABC is a tall right pyramid with equilateral triangular base ABC (h > a/√6 so the angle between lateral faces is acute).',p1:'VAB',p2:'VAC',
+   hints:['The common line between faces VAB and VAC is the slant edge VA.','Drop a perpendicular from B onto VA using “Foot on a line”.','Because △VAB ≅ △VAC, the perpendicular from C meets VA at the exact same point.'],
+   note:'Symmetric altitudes from B and C hit VA at the same point K, giving the dihedral angle ∠BKC.',
+   sol:{cons:[['foot','B','V','A']],line:['V','A'],angle:['B','$0','C']}};
+}},
+{id:'dse-fold-alt',dse:true,tag:'DSE · Paper Folding',title:'Folded Card (Along Altitude AD)',lvl:1,make(){
+  const l1=ri(5,7),l2=ri(5,7),h=ri(6,8),th=ri(42,74)*Math.PI/180;
+  return {solid:{pts:{A:[0,h,0],D:[0,0,0],C:[l2,0,0],B:[l1*Math.cos(th),0,l1*Math.sin(th)]},faces:[],edges:['AB','BD','AD','AC','CD']},
+   guides:[['B','C']],
+   text:'A triangular paper card ABC is folded along its altitude AD (so AD ⊥ BD and AD ⊥ CD). Face ACD stays on the horizontal table while B is lifted.',p1:'ABD',p2:'ACD',
+   hints:['Planes ABD and ACD share the crease AD.','Check the right angles already given: BD ⊥ AD and CD ⊥ AD.','No construction is needed! Pick B, D, and C.'],
+   note:'Classic HKDSE paper-folding shortcut: when folded along the altitude AD, both BD and CD are already ⊥ AD, so ∠BDC is directly the dihedral angle.',
+   sol:{cons:[],line:['A','D'],angle:['B','D','C']}};
+}},
+{id:'dse-fold-oblique',dse:true,tag:'DSE · Paper Folding',title:'Folded Card (Oblique Crease AD)',lvl:2,make(){
+  const ay=ri(7,9),cx=ri(5,7),cy=ri(2,4),bx=ri(5,6),by=ri(2,3),th=ri(42,72)*Math.PI/180;
+  const hx=bx*Math.cos(th),bz=bx*Math.sin(th);
+  return {solid:{pts:{A:[0,ay,0],D:[0,0,0],C:[cx,cy,0],B:[hx,by,bz],H:[hx,by,0]},faces:[],edges:['AB','BD','AD','AC','CD']},
+   aux:['H'],guides:[['B','H'],['B','C']],
+   text:'A triangular paper card ABC is folded along an oblique crease AD (not ⊥ BD). ACD lies on the table and H is the projection of B onto plane ACD.',p1:'ABD',p2:'ACD',
+   hints:['The common line is the crease AD.','BH is vertical above the table. Drop a perpendicular from H to the crease AD.','Do NOT use ∠BDC here—BD is not ⊥ AD! Join B to the foot on AD.'],
+   note:'Because the crease AD is oblique, ∠BDC is NOT the dihedral angle. Always drop H → AD first, then join B to that foot.',
+   sol:{cons:[['foot','H','A','D']],line:['A','D'],angle:['B','$0','H']}};
+}},
+{id:'dse-fold-face',dse:true,tag:'DSE · Paper Folding',title:'Folded Card (Lifted Face vs Table)',lvl:2,make(){
+  const c=ri(7,9),dx=ri(2,c-2),dy=ri(4,6),h=ri(4,6);
+  return {solid:{pts:{B:[0,0,0],C:[c,0,0],D:[dx,dy,0],A:[dx,dy,h]},faces:[],edges:['AB','AC','BC','BD','CD']},
+   guides:[['A','D']],
+   text:'A triangular card ABC rests on its edge BC on a horizontal table. D is the vertical projection of vertex A onto the table.',p1:'ABC',p2:'BCD',
+   hints:['Both planes share the base edge BC resting on the table.','AD is vertical. Drop a perpendicular from D to BC using “Foot on a line”.','Join A to that foot on BC.'],
+   note:'AD ⊥ table and the foot from D is ⊥ BC, so the line from A to that same foot is ⊥ BC as well.',
+   sol:{cons:[['foot','D','B','C']],line:['B','C'],angle:['A','$0','D']}};
+}},
+{id:'dse-tent-roof',dse:true,tag:'DSE · Dual-Slope Tent',title:'Tent / Roof Slopes (Along Ridge CD)',lvl:2,make(){
+  const w=ri(5,6),d=ri(7,9),h=ri(5,7);
+  return {solid:tent(w,d,h),
+   text:'A symmetrical tent sits on horizontal ground ABFE with horizontal ridge CD directly above the midline (tall slope so roof angle < 90°).',p1:'ACED',p2:'BCDF',
+   hints:['The two inclined roof planes meet along the horizontal ridge CD.','The gable triangle ABC lies in a vertical plane perpendicular to CD.','Both AC and BC are already ⊥ CD! No construction needed.'],
+   note:'Because the gable face ABC is perpendicular to the ridge CD, AC ⊥ CD and BC ⊥ CD directly, giving ∠ACB (or ∠EDF) as the dihedral angle.',
+   sol:{cons:[],line:['C','D'],angle:['A','C','B']}};
+}},
+{id:'dse-pole-tri',dse:true,tag:'DSE · Vertical Pole',title:'Vertical Pole + Ground Triangle',lvl:2,make(){
+  const b=ri(6,8),cx=ri(2,4),cy=ri(5,7),h=ri(5,7);
+  return {solid:{pts:{O:[0,0,0],B:[b,0,0],C:[cx,cy,0],A:[0,0,h]},faces:['OBC','OAB','OAC','ABC'],edges:['OB','OC','BC','OA','AB','AC']},
+   text:'A vertical pole OA stands perpendicular to horizontal triangular ground OBC (∠BOC scalene).',p1:'ABC',p2:'OBC',
+   hints:['The tilted plane ABC meets the ground OBC along BC.','O is directly below A. Drop a perpendicular from O to BC.','Join A to that foot on BC.'],
+   note:'Classic HKDSE vertical-pole setup: OA ⊥ ground and foot from O is ⊥ BC, so the line of greatest slope from A hits that exact foot.',
+   sol:{cons:[['foot','O','B','C']],line:['B','C'],angle:['A','$0','O']}};
+}},
+{id:'dse-cube-diag',dse:true,tag:'DSE · Cube Diagonal',title:'Cube Diagonal Plane (AFH vs EFGH)',lvl:2,make(){
+  const a=ri(5,7);
+  return {solid:cube(a),guides:[['A','F'],['F','H'],['H','A']],
+   text:'ABCDEFGH is a cube; E, F, G, H lie directly above A, B, C, D. Find the angle between diagonal plane AFH and the top face EFGH.',p1:'AFH',p2:'EFGH',
+   hints:['Planes AFH and EFGH share the diagonal FH.','AE is vertical (E lies directly above A). Drop a perpendicular from E to FH.','In square EFGH, that foot is the exact centre of the top face. Join A to it.'],
+   note:'Since AE ⊥ EFGH and the diagonal EG meets FH perpendicularly at the centre M of face EFGH, ∠AME is the exact dihedral angle (arctan √2 ≈ 54.7°).',
+   sol:{cons:[['foot','E','F','H']],line:['F','H'],angle:['A','$0','E']}};
+}},
+{id:'dse-cuboid-mid',dse:true,tag:'DSE · Cuboid Midpoint',title:'Cuboid Midpoint Plane (ABM vs ABCD)',lvl:1,make(){
+  const w=ri(6,8),d=ri(5,7),h=ri(4,6);
+  const s=cuboid(w,d,h);s.pts.M=[w,d,h/2];
+  return {solid:s,aux:['M'],guides:[['A','M'],['B','M']],
+   text:'ABCDEFGH is a cuboid; E, F, G, H are above A, B, C, D. M is the midpoint of vertical edge CG.',p1:'ABM',p2:'ABCD',
+   hints:['Planes ABM and ABCD share the edge AB.','Notice that the entire side face BCGF is perpendicular to AB.','Therefore both MB and CB are already ⊥ AB! No construction is needed.'],
+   note:'Because AB ⊥ face BCGF, every line in BCGF through B (including BM and BC) is automatically ⊥ AB, so ∠MBC is the angle directly.',
+   sol:{cons:[],line:['A','B'],angle:['M','B','C']}};
+}},
+{id:'dse-pent-pyr',dse:true,tag:'DSE · Pentagonal Pyramid',title:'Right Pentagonal Pyramid (Face vs Base)',lvl:2,make(){
+  const r=ri(5,6),h=ri(5,8);
+  return {solid:pentPyramid(r,h),aux:['O'],guides:[['V','O']],
+   text:'VABCDE is a right pyramid with a regular pentagonal base ABCDE and centre O. VO is vertical.',p1:'VAB',p2:'ABCDE',
+   hints:['Planes VAB and ABCDE share the base edge AB.','VO is perpendicular to the base. Drop a perpendicular from O to AB.','Join V to the midpoint foot on AB.'],
+   note:'Regular n-gonal right pyramids always follow the same rule: drop O to the midpoint of base edge AB, then join V to that foot.',
+   sol:{cons:[['foot','O','A','B']],line:['A','B'],angle:['V','$0','O']}};
+}},
+{id:'orig-prism-acute',title:'Right Prism (Scalene Base)',lvl:1,make(){
   const c=ri(7,9),ax=ri(2,3),ay=ri(4,6),h=ri(4,6);
   return {solid:prism([ax,ay,0],[0,0,0],[c,0,0],h),
    text:'ABCDEF is a right prism with base triangle ABC (scalene). AD, BE and CF are vertical edges.',p1:'DBC',p2:'ABC',
@@ -258,7 +385,7 @@ const onLine=(X,A,B)=>V.len(V.cross(V.sub(X,A),V.unit(V.sub(B,A))))<1e-5;
 const perp=(X,Q,u)=>Math.abs(V.dot(V.unit(V.sub(X,Q)),u))<1e-5;
 
 function prep(T){
-  const q=T.make();q.lvl=T.lvl;q.pts={};q.kind={};
+  const q=T.make();q.lvl=T.lvl;q.tag=T.tag||'';q.id=T.id||'';q.pts={};q.kind={};
   const aux=q.aux||[];
   for(const k in q.solid.pts){q.pts[k]=q.solid.pts[k].slice();q.kind[k]=aux.includes(k)?'a':'v';}
   const vn=Object.keys(q.pts).filter(k=>q.kind[k]==='v');
@@ -271,7 +398,7 @@ function prep(T){
 }
 
 /* ---------- state ---------- */
-const st={mode:'mixed',round:[],qi:0,q:null,score:0,streak:0,hist:[],summary:false,
+const st={mode:'dse',round:[],qi:0,q:null,score:0,streak:0,hist:[],summary:false,picked:'',
   step:1,sel:[],line:null,wrong1:0,wrong2:0,hints:0,revealed:false,done:false,
   tool:null,tsel:[],cons:[],msg:null,lock:false,bad:false,tok:0,lastPts:0,yaw:-0.55,pitch:0.42,best:loadBest(),newBest:false,confirmReveal:false};
 
@@ -323,13 +450,18 @@ function ensure(type,args){
 }
 
 /* ---------- rounds ---------- */
-const MODES={mixed:{label:'Mixed (8)'},hard:{label:'Hard only (6)'},challenge:{label:'Challenge (3)'}};
+const MODES={dse:{label:'DSE Shapes (14)'},mixed:{label:'Mixed (8)'},hard:{label:'Hard only (6)'},challenge:{label:'Challenge (3)'}};
 function newRound(){
   const by=l=>shuffle(BANK.filter(b=>b.lvl===l));let r;
-  if(st.mode==='challenge')r=by(4);
+  if(st.mode==='dse')r=shuffle(BANK.filter(b=>b.dse));
+  else if(st.mode==='challenge')r=by(4);
   else if(st.mode==='hard')r=by(3).concat(by(4));
-  else r=by(1).slice(0,1).concat(by(2).slice(0,2),by(3),by(4).slice(0,2));
+  else r=by(1).slice(0,1).concat(by(2).slice(0,2),by(3).slice(0,3),by(4).slice(0,2));
   st.round=r;st.qi=0;st.score=0;st.streak=0;st.hist=[];st.summary=false;loadQ();
+}
+function jumpToShape(id){
+  const idx=BANK.findIndex(b=>b.id===id);if(idx<0)return;
+  st.round=[BANK[idx]];st.qi=0;st.score=0;st.streak=0;st.hist=[];st.summary=false;st.picked=id;loadQ();
 }
 function loadQ(){
   st.q=prep(st.round[st.qi]);
@@ -393,7 +525,7 @@ function angleErr(X,Q,Y){
   for(const [z,i,j] of [[X,a1,a2],[Y,b1,b2]])if(!i&&!j)return `${z} is in neither plane ${q.p1} nor plane ${q.p2}.`;
   if(!((a1&&b2)||(a2&&b1)))return `Both arms lie in plane ${a1?q.p1:q.p2}. Take one arm in each plane.`;
   for(const z of [X,Y])if(!perp(P[z],P[Q],u))return `${Q}${z} is not perpendicular to ${ln}. Each arm must be ⊥ the common line. You may need to construct a foot of perpendicular.`;
-  if(V.dot(V.sub(P[X],P[Q]),V.sub(P[Y],P[Q]))<-1e-6)return `Good construction, but this angle is obtuse. The angle between two planes is the acute one.`;
+  if(V.dot(V.sub(P[X],P[Q]),V.sub(P[Y],P[Q]))<-1e-6&&!q.allowObtuse)return `Good construction, but this angle is obtuse. The angle between two planes is the acute one.`;
   return null;
 }
 function check2(){
@@ -431,7 +563,7 @@ function others(){
       if(X===Y||X===Q||Y===Q||onLine(P[X],L0,L1)||onLine(P[Y],L0,L1))continue;
       if(!(onPlane(q.pl1,P[X])&&onPlane(q.pl2,P[Y])))continue;
       if(!perp(P[X],P[Q],u)||!perp(P[Y],P[Q],u))continue;
-      if(V.dot(V.sub(P[X],P[Q]),V.sub(P[Y],P[Q]))<-1e-6)continue;
+      if(V.dot(V.sub(P[X],P[Q]),V.sub(P[Y],P[Q]))<-1e-6&&!q.allowObtuse)continue;
       const s=X+Q+Y;if(s!==me&&s!==me2)out.push('∠'+s);
     }}
   return out.slice(0,4);
@@ -493,7 +625,12 @@ function draw(){
 /* ---------- panel ---------- */
 const lvlStr=l=>'■'.repeat(l)+'□'.repeat(4-l)+' '+['','Basic','Standard','Hard','Challenge'][l];
 const plh=(n,i)=>`<span class="pl p${i}">${n}</span>`;
-function modeRow(){return `<div class="modes" role="group" aria-label="Round type">${Object.keys(MODES).map(m=>`<button class="mode" data-mode="${m}" data-fk="m${m}" aria-pressed="${st.mode===m}">${MODES[m].label}</button>`).join('')}</div>`;}
+function modeRow(){
+  const dseOpts=BANK.filter(b=>b.dse).map(b=>`<option value="${b.id}" ${st.round[st.qi]&&st.round[st.qi].id===b.id?'selected':''}>${b.title}</option>`).join('');
+  const origOpts=BANK.filter(b=>!b.dse).map((b,i)=>`<option value="${b.id||''}" ${st.round[st.qi]&&st.round[st.qi]===b?'selected':''}>${b.title||('Original #'+(i+1)+' (L'+b.lvl+')')}</option>`).join('');
+  return `<div class="modes" role="group" aria-label="Round type">${Object.keys(MODES).map(m=>`<button class="mode" data-mode="${m}" data-fk="m${m}" aria-pressed="${st.mode===m}">${MODES[m].label}</button>`).join('')}</div>`+
+    `<div class="picker-wrap"><select id="shapePick" aria-label="Jump to any 3D shape"><option value="">Jump to any DSE shape…</option><optgroup label="HKDSE 3D Trig Shapes (14)">${dseOpts}</optgroup><optgroup label="Original Construction Drills (11)">${origOpts}</optgroup></select></div>`;
+}
 function render(){
   const fk=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.fk:null;
   const pn=$('#panel');let h=`<div class="head"><div class="brand">Plane Angle Trainer</div><div class="stats"><span>Score <b>${st.score}</b></span>${st.best[st.mode]!=null?`<span>Best <b>${st.best[st.mode]}</b></span>`:''}<span>Streak <b>${st.streak}</b></span></div></div>`+modeRow();
@@ -506,7 +643,7 @@ function render(){
   }
   const q=st.q;
   h+=`<div class="prog" aria-hidden="true">${st.round.map((_,i)=>`<i class="${i<st.hist.length?(st.hist[i].clean?'ok':'meh'):i===st.qi?'cur':''}"></i>`).join('')}</div>`;
-  h+=`<div class="card"><div class="eyebrow"><span>Question ${st.qi+1} / ${st.round.length}</span><span aria-label="Level ${q.lvl}">${lvlStr(q.lvl)}</span></div><p class="qtext">${q.text}</p><p class="ask">Name the angle between plane ${plh(q.p1,1)} and plane ${plh(q.p2,2)}.</p></div>`;
+  h+=`<div class="card"><div class="eyebrow"><span>${q.tag?`<span class="dse-tag">${q.tag}</span>`:''}Question ${st.qi+1} / ${st.round.length}</span><span aria-label="Level ${q.lvl}">${lvlStr(q.lvl)}</span></div><p class="qtext">${q.text}</p><p class="ask">Name the angle between plane ${plh(q.p1,1)} and plane ${plh(q.p2,2)}.</p></div>`;
   const l=st.line||(st.step===1?st.sel:[]),ang=st.step===2?st.sel:[];
   const sl=(arr,n)=>Array.from({length:n},(_,i)=>`<span class="slot ${arr[i]?'f':''}">${arr[i]||''}</span>`).join('');
   h+=`<div class="card"><div class="step ${st.step===1?'on':'ok'}"><span class="n">${st.step>1?'✓':'1'}</span><span class="t">Common line</span><span class="slots">${sl(l,2)}</span></div>
@@ -533,6 +670,10 @@ function render(){
 }
 
 /* ---------- events ---------- */
+$('#panel').addEventListener('change',e=>{
+  const sel=e.target.closest('#shapePick');if(!sel||!sel.value)return;
+  const val=sel.value;sel.blur();jumpToShape(val);
+});
 $('#panel').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
   if(b.dataset.mode)return setMode(b.dataset.mode);
@@ -563,6 +704,7 @@ $('#stage').addEventListener('keydown',e=>{const k=e.key;
   e.preventDefault();draw();});
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){if(st.confirmReveal){st.confirmReveal=false;render();}else if(st.tool){st.tool=null;st.tsel=[];render();}return;}
+  if(e.target&&/SELECT|INPUT|TEXTAREA/.test(e.target.tagName))return;
   if(e.metaKey||e.ctrlKey||e.altKey||!st.q||st.summary)return;
   const k=e.key.length===1?e.key.toUpperCase():'';
   if(k&&k in st.q.pts){e.preventDefault();tap(k);}
